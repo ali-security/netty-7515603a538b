@@ -17,6 +17,7 @@ package io.netty.handler.ssl.ocsp;
 
 import io.netty.util.concurrent.Promise;
 import org.bouncycastle.cert.ocsp.BasicOCSPResp;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class OcspClientTest {
 
     @Test
+    @Disabled("Queries live public OCSP responders over the internet; not reachable/stable from the sealed CI build")
     void simpleOcspQueryTest() throws IOException, ExecutionException, InterruptedException {
         HttpsURLConnection httpsConnection = null;
         try {

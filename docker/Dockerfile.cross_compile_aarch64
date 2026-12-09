@@ -4,17 +4,26 @@ ARG gcc_version=10.2-2020.11
 ENV GCC_VERSION $gcc_version
 ENV SOURCE_DIR /root/source
 
+# CentOS 7.6 is EOL and its mirrors are gone, so use the vault.
+RUN sed -i -e 's/^mirrorlist/#mirrorlist/g' -e 's/^#baseurl=http:\/\/mirror.centos.org\/centos\/$releasever\//baseurl=https:\/\/vault.centos.org\/7.6.1810\//g' /etc/yum.repos.d/CentOS-Base.repo
+
 # Install requirements
 RUN yum install -y wget tar git make redhat-lsb-core autoconf automake libtool glibc-devel libaio-devel openssl-devel apr-devel lksctp-tools unzip zip
 
 # Install Java
 RUN yum install -y java-1.8.0-openjdk-devel
 
+# Refresh the 2018 CA bundle so Java/wget can verify today's Maven Central and download hosts.
+RUN yum install -y https://vault.centos.org/7.9.2009/updates/x86_64/Packages/ca-certificates-2023.2.60_v7.0.306-72.el7_9.noarch.rpm
+
 RUN mkdir $SOURCE_DIR
 WORKDIR $SOURCE_DIR
 
 # Install aarch64 gcc 10.2 toolchain
-RUN wget https://developer.arm.com/-/media/Files/downloads/gnu-a/$GCC_VERSION/binrel/gcc-arm-$GCC_VERSION-x86_64-aarch64-none-linux-gnu.tar.xz && \
+# CentOS 7.6's CA bundle cannot verify developer.arm.com's current certificate chain, so skip TLS
+# verification and pin the tarball's sha256 instead (matches the md5 ARM publishes in the .asc).
+RUN wget --no-check-certificate https://developer.arm.com/-/media/Files/downloads/gnu-a/$GCC_VERSION/binrel/gcc-arm-$GCC_VERSION-x86_64-aarch64-none-linux-gnu.tar.xz && \
+   echo "fe7f72330216612de44891ebe5e228eed7c0c051ac090c395b2b33115c6f5408  gcc-arm-$GCC_VERSION-x86_64-aarch64-none-linux-gnu.tar.xz" | sha256sum -c - && \
    tar xvf gcc-arm-$GCC_VERSION-x86_64-aarch64-none-linux-gnu.tar.xz && mv gcc-arm-$GCC_VERSION-x86_64-aarch64-none-linux-gnu /opt/
 ENV PATH="/opt/gcc-arm-$GCC_VERSION-x86_64-aarch64-none-linux-gnu/bin:${PATH}"
 
